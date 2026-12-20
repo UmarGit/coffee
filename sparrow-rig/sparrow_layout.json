@@ -1,0 +1,53 @@
+{
+  "canvas": {
+    "w": 773,
+    "h": 870
+  },
+  "layers": {
+    "body": {
+      "x": 16,
+      "y": 16,
+      "w": 742,
+      "h": 839
+    },
+    "wing_cup": {
+      "x": 17,
+      "y": 293,
+      "w": 299,
+      "h": 286,
+      "pivot": {
+        "x": 55,
+        "y": 330,
+        "note": "shoulder; rotate up to -8deg to sip"
+      }
+    },
+    "eyelid_L": {
+      "x": 210,
+      "y": 206,
+      "w": 104,
+      "h": 51,
+      "pivot": {
+        "x": 262,
+        "y": 206,
+        "note": "top edge; animate scaleY 0->1->0 for blink"
+      }
+    },
+    "eyelid_R": {
+      "x": 416,
+      "y": 182,
+      "w": 102,
+      "h": 51,
+      "pivot": {
+        "x": 467,
+        "y": 182,
+        "note": "top edge; animate scaleY 0->1->0 for blink"
+      }
+    }
+  },
+  "order_back_to_front": [
+    "body",
+    "eyelid_L",
+    "eyelid_R",
+    "wing_cup"
+  ]
+}

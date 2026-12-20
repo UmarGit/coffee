@@ -1,0 +1,97 @@
+---
+import Page from "../layouts/Page.astro";
+import { W, H, backdrop, counter, sparrow, frog, latte, artCells, bellCells, rectsToSvg, cellsToSvg } from "../pixel/art";
+import { STORY, NAMES, TICKET, UI, TIPS, CREDITS, CREDITS_END } from "../content/story";
+
+const first = STORY.intro[0];
+// the first frame is drawn here, so the café is there before any script runs
+const stamp = `<rect x="0" y="0" width="9" height="9" fill="#5a3725"/>` + cellsToSvg(artCells("frog", 1, 1));
+const bows = cellsToSvg([...frog("happy", 0, true), ...sparrow("happy", 0, 0, true)]);
+---
+<Page title="A small question" description="Frog and sparrow have a question for you.">
+  <main class="card is-loading is-closed" id="card">
+    <div class="stage" id="stage">
+      <div class="sign" id="sign" aria-hidden="true">
+        <span class="sign-name" id="sign-name">{UI.sign}</span>
+        <span class="sign-small" id="sign-small">{UI.signSmall}</span>
+      </div>
+      <svg id="scene" class="scene" viewBox={`0 0 ${W} ${H}`} shape-rendering="crispEdges" overflow="visible" role="img"
+        aria-label="A small pixel café. Sparrow sits on the counter with a coffee; frog, the barista, stands behind it.">
+        <g id="g-bg" set:html={rectsToSvg(backdrop())} />
+        <g id="g-window" />
+        <g id="g-frog" set:html={cellsToSvg(frog("polish", 0, true))} />
+        <g set:html={rectsToSvg(counter())} />
+        <g id="g-latte" set:html={cellsToSvg(latte(0, null, true))} />
+        <g id="g-sparrow" set:html={cellsToSvg(sparrow("idle", 0, 0, true))} />
+      </svg>
+      <div class="apron" id="apron" aria-hidden="true"></div>
+      <div class="floats" id="floats" aria-hidden="true"></div>
+
+      <article class="ticket" id="ticket" hidden aria-label={TICKET.title}>
+        <header class="t-head"><h2>{TICKET.title}</h2><span>{TICKET.number}</span></header>
+        <div class="t-body">
+          <ul class="t-items">{TICKET.items.map((it) => <li>{it}</li>)}</ul>
+          <div class="t-stamp" aria-label={TICKET.stamp}>
+            <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true" set:html={stamp} />
+            <span>{TICKET.stamp}</span>
+          </div>
+        </div>
+        <dl class="t-fields">
+          <div><dt>{TICKET.whenLabel}</dt><dd id="ticket-when"></dd></div>
+          <div><dt>{TICKET.whereLabel}</dt><dd>{TICKET.where}</dd></div>
+        </dl>
+      </article>
+
+      <!-- the shutter: down until she knocks -->
+      <button class="shutter" id="shutter" type="button" aria-label={`${UI.closed}. ${UI.knock}`}>
+        <span class="shutter-sign">
+          <svg class="bell" viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true" set:html={cellsToSvg(bellCells())} />
+          <span class="shutter-closed">{UI.closed}</span>
+          <span class="shutter-knock">{UI.knock}</span>
+        </span>
+      </button>
+    </div>
+
+    <section class="dialog" id="dialog" data-who={first.who} aria-label="Conversation">
+      <span class="tag" id="tag">{NAMES[first.who]}</span>
+      <div class="choices" id="choices" role="group" aria-label="Your answer" hidden></div>
+      <div class="box">
+        <p class="line"><span id="typed" aria-hidden="true"></span></p>
+        <p class="sr-only" id="said" aria-live="polite"></p>
+        <button class="next" id="next" type="button" aria-label={UI.next} hidden><span aria-hidden="true">▼</span></button>
+      </div>
+    </section>
+    <p class="hint" id="hint" aria-hidden="true">{UI.knock}</p>
+    <noscript><p class="noscript">{first.text}</p></noscript>
+
+    <!-- loading: a pixel kettle's worth of waiting -->
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <p class="loading-title">{UI.brewing}</p>
+      <div class="bar" aria-hidden="true"><span></span></div>
+      <p class="loading-tip" id="tip" data-tips={JSON.stringify(TIPS)}>{TIPS[0]}</p>
+    </div>
+
+    <!-- end credits -->
+    <div class="credits" id="credits" hidden>
+      <div class="roll" id="roll">
+        <p class="c-title">{UI.sign}</p>
+        <dl class="c-list">
+          {CREDITS.map(([role, who]) => <div><dt>{role}</dt><dd>{who}</dd></div>)}
+        </dl>
+        <div class="c-end" id="c-end">
+          <svg class="c-bow" viewBox="3 20 58 24" shape-rendering="crispEdges" aria-hidden="true" set:html={bows} />
+          <p class="c-the-end">{CREDITS_END.title}</p>
+          <p class="c-note">{CREDITS_END.note}</p>
+          <div class="c-actions">
+            <button type="button" class="c-btn" id="c-again">{CREDITS_END.again}</button>
+            <button type="button" class="c-btn" id="c-close">{CREDITS_END.close}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</Page>
+
+<script>
+  import "../scripts/app";
+</script>
