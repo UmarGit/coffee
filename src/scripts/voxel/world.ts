@@ -688,7 +688,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { onBoop?: (who: Wh
     /* camera */
     cup.localToWorld(cupTop.set(0, v(1.4), 0));
     let shot: Shot;
-    if (story >= 4.999 && answered) shot = reactionShot();
+    if (story >= 4.72 && answered) shot = reactionShot(); // she answered once the question was up
     else if (k >= 1 && travel < 1) shot = mixShot(k === 1 ? heroShot() : shotOf(k - 1, 1), shotOf(k, u), tp);
     else shot = shotOf(k, u);
     applyShot(shot);

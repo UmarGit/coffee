@@ -41,7 +41,7 @@ let t = 0;
 let foamLevel = 0;
 function linesNow(): Record<Who, string> {
   const out: Record<Who, string> = { frog: "", sparrow: "", machine: "" };
-  if (t >= 4.99 && state !== "ask") {
+  if (t >= 4.72 && state !== "ask") {
     const s = (performance.now() - answeredAt) / 1000;
     if (state === "aww") { if (s > 5) out.frog = NO.frog; if (s > 1 && s < 4.5) out.sparrow = NO.sparrow; }
     else { if (s > 0.3 && s < 3.5) out.frog = YES.frog; if (s > 1.6 && s < 5) out.sparrow = YES.sparrow; }
@@ -99,6 +99,32 @@ const world = createWorld($<HTMLCanvasElement>("#world"), {
 });
 ready = true;
 
+/* ---------------- phones: browser bars and controls ---------------- */
+const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+let barColor = "";
+function paintBars(c: string) {
+  if (c === barColor) return;
+  barColor = c;
+  themeMeta?.setAttribute("content", c);
+  document.documentElement.style.backgroundColor = c;
+}
+// how much of the bottom the browser's toolbar hides: the gap between where fixed things end
+// (the layout viewport; a full 100lvh layer) and the bottom of what's actually visible
+const probe = (css: string) => { const d = document.createElement("div"); d.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;left:0;width:1px;${css}`; document.body.append(d); return d; };
+const probeFx = probe("top:0;bottom:0"), probeLv = probe("top:0;height:100lvh");
+function measureGaps() {
+  const vv = window.visualViewport;
+  if (vv && vv.scale > 1.01) return; // pinch-zoomed: leave it
+  const seen = vv ? vv.offsetTop + vv.height : innerHeight;
+  const gap = (el: HTMLElement) => `${Math.max(0, Math.round(el.getBoundingClientRect().bottom - seen))}px`;
+  document.documentElement.style.setProperty("--gap-fx", gap(probeFx));
+  document.documentElement.style.setProperty("--gap-lv", gap(probeLv));
+}
+measureGaps();
+window.visualViewport?.addEventListener("resize", measureGaps);
+window.visualViewport?.addEventListener("scroll", measureGaps);
+addEventListener("resize", measureGaps);
+
 /* ---------------- scroll → story time ---------------- */
 // every section, in reading order (the gadget walks these); the 3D world skips the pitch,
 // which is drawn in the latte foam over it
@@ -122,7 +148,7 @@ function update() {
   });
   t = story;
   world.setAnswered(state !== "ask");
-  const atEnd = t >= 4.99;
+  const atEnd = t >= 4.72; // answered once the question was up: frog and sparrow react
   world.setMode(state !== "ask" && atEnd ? modeFor(state) : t >= 4.15 && state === "ask" ? "ask" : "idle");
   world.setStory(t);
   world.setActive(!document.hidden);
@@ -139,7 +165,7 @@ function update() {
 
   // the music follows the story: café, the film, the question, the answer
   sound.scene(
-    state !== "ask" && t >= 4.99 ? (state === "aww" ? "aww" : "yay")
+    state !== "ask" && atEnd ? (state === "aww" ? "aww" : "yay")
     : state === "ask" && t >= 4.72 ? "ask"
     : t >= 1 && t < 4 && inFoam < 0.6 ? "film"
     : "cafe");
@@ -156,6 +182,8 @@ function update() {
 
   // the foam: fills the screen as the camera reaches the bottom of the cup
   foamLevel = state === "ask" ? smooth(4.72, 4.9, t) : 0;
+  // the browser's bars (top and bottom on phones) wear the scene's colour, so there are no stripes
+  paintBars(t >= 1 && t < 4 && inFoam < 0.6 ? "#24170f" : foamLevel > 0.5 ? "#4a2a1b" : "#efe2cb");
   foam.style.setProperty("--foam", foamLevel.toFixed(3));
   foam.classList.toggle("is-on", foamLevel > 0.9);
   foam.style.visibility = foamLevel > 0.01 ? "visible" : "hidden";
@@ -204,7 +232,9 @@ function setState(s: State, focus = true) {
   if (!focus) return;
   card.querySelector<HTMLElement>(`.s-${s} button`)?.focus({ preventScroll: true });
   requestAnimationFrame(() => {
-    if (card.getBoundingClientRect().bottom > innerHeight - 8) card.scrollIntoView({ block: "end", behavior: still ? "auto" : "smooth" });
+    // keep it clear of the gadget and the browser's toolbar (its scroll-margin says how much)
+    const room = parseFloat(getComputedStyle(card).scrollMarginBottom) || 8;
+    if (card.getBoundingClientRect().bottom > innerHeight - room) card.scrollIntoView({ block: "end", behavior: still ? "auto" : "smooth" });
   });
 }
 function download(blob: Blob) {

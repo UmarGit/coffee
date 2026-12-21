@@ -16,7 +16,10 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* the browser's own bars take their colour from here (main.ts keeps it matched to the scene) */
+html { -webkit-text-size-adjust: 100%; background: var(--cream); }
+/* how much of the bottom the browser's controls cover (measured in main.ts), plus the home bar */
+:root { --gap-fx: 0px; --gap-lv: 0px; --below: calc(env(safe-area-inset-bottom, 0px) + var(--gap-fx)); }
 body {
   margin: 0;
   color: var(--ink);
@@ -57,7 +60,7 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .scroll-hint { position: absolute; left: 0; right: 0; bottom: 22px; margin: 0; text-align: center; font: 400 12px/1 var(--pixel); letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
 .scroll-hint span::after { content: "↓"; display: block; margin-top: 8px; font-size: 16px; animation: bob 1.4s steps(4) infinite; }
 @media (max-width: 700px) {
-  .hero { left: 0; right: 0; top: max(28px, 5svh); bottom: auto; max-width: none; text-align: center; padding: 0 20px; }
+  .hero { left: 0; right: 0; top: calc(max(28px, 5svh) + env(safe-area-inset-top, 0px)); bottom: auto; max-width: none; text-align: center; padding: 0 20px; }
   .hero h1 { font-size: clamp(44px, 13vw, 60px); }
 }
 
@@ -112,7 +115,8 @@ main { position: relative; z-index: 1; pointer-events: none; }
 
 /* ---------- the foam at the bottom of the cup: the question ---------- */
 .foam {
-  position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 24px 20px 110px;
+  position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 4; display: grid; place-items: center;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(110px + env(safe-area-inset-bottom, 0px) + var(--gap-lv));
   opacity: var(--foam, 0); visibility: hidden; pointer-events: none; color: #fbf3e4; text-align: center;
   background:
     radial-gradient(60% 55% at 50% 48%, rgba(251, 243, 228, .16) 0%, rgba(251, 243, 228, 0) 60%),
@@ -154,7 +158,9 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .btn.ghost { background: transparent; border-style: dashed; box-shadow: none; }
 .footer { margin: 26px 0 0; font: 400 12px/1 var(--pixel); letter-spacing: .1em; text-transform: uppercase; opacity: .5; }
 @media (max-width: 700px) {
-  .ch-end { justify-content: flex-end; padding: 50svh 14px 104px; }
+  /* the card sits above the corner gadget, and above the browser's controls */
+  .ch-end { justify-content: flex-end; padding: 50svh 14px calc(122px + var(--below)); }
+  .card { scroll-margin-bottom: calc(122px + var(--below)); }
   .card { width: 100%; padding: 18px 16px 16px; }
   .footer { text-align: center; }
 }
@@ -175,7 +181,7 @@ main { position: relative; z-index: 1; pointer-events: none; }
 
 /* ---------- the corner gadget: a tiny espresso machine ---------- */
 .gadget {
-  position: fixed; right: 14px; bottom: 14px; z-index: 5; width: 86px;
+  position: fixed; right: 14px; bottom: calc(14px + var(--below)); z-index: 5; width: 86px;
   display: grid; justify-items: center; padding: 8px 8px 7px;
   background: linear-gradient(180deg, #f7efe0, #dccbab); border: 3px solid var(--ink); border-radius: 12px;
   box-shadow: 0 4px 0 var(--ink), 0 16px 30px rgba(0, 0, 0, .25);
@@ -196,8 +202,8 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .sound[aria-pressed="true"] { opacity: 1; color: var(--sage-dark); }
 
 @media (max-width: 700px) {
-  .gadget { transform: scale(.8); transform-origin: right bottom; right: 10px; bottom: 10px; }
-  .scroll-hint { padding: 0 96px 0 20px; text-align: left; }
+  .gadget { transform: scale(.8); transform-origin: right bottom; right: 10px; bottom: calc(10px + var(--below)); }
+  .scroll-hint { padding: 0 96px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* what they say when tapped */
