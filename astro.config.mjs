@@ -19,5 +19,23 @@ export default defineConfig({
       subsets: ["latin"],
       fallbacks: ["ui-monospace", "monospace"],
     },
+    {
+      provider: fontProviders.google(),
+      name: "Nunito",
+      cssVariable: "--font-round",
+      weights: ["500", "700", "800"],
+      styles: ["normal"],
+      subsets: ["latin"],
+      fallbacks: ["ui-rounded", "system-ui", "sans-serif"],
+    },
+    {
+      provider: fontProviders.google(),
+      name: "Instrument Serif",
+      cssVariable: "--font-serif",
+      weights: ["400"],
+      styles: ["italic"],
+      subsets: ["latin"],
+      fallbacks: ["Georgia", "serif"],
+    },
   ],
 });

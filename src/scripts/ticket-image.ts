@@ -1,11 +1,11 @@
-import { backdrop, counter, frog, sparrow, latte, artCells, windowFx, PAL, type Cell, type Sky } from "../pixel/art";
+import { artCells, PAL, type Cell } from "../pixel/art";
 import { TICKET } from "../content/story";
 
 /**
- * The image she sends back: the café (drawn from the same pixel art) with her ticket
- * on the counter. 1080 × 1350 (4:5), the shape chats show best.
+ * The image she sends back: a picture of frog and sparrow (rendered from the 3D scene)
+ * with her ticket in front. 1080 × 1350 (4:5), the shape chats show best.
  */
-const CW = 1080, CH = 1350, S = 16, OX = (CW - 64 * S) / 2, OY = 0;
+const CW = 1080, CH = 1350;
 const INK = PAL.O, PAPER = PAL.K, SAGE_DARK = "#5f8a73";
 
 function pixelFont() {
@@ -13,10 +13,7 @@ function pixelFont() {
   return v || "monospace";
 }
 
-function drawRects(c: CanvasRenderingContext2D, rects: Array<[number, number, number, number, string]>) {
-  for (const [x, y, w, h, col] of rects) { c.fillStyle = col; c.fillRect(OX + x * S, OY + y * S, w * S, h * S); }
-}
-function drawCells(c: CanvasRenderingContext2D, cells: Cell[], ox = OX, oy = OY, s = S) {
+function drawCells(c: CanvasRenderingContext2D, cells: Cell[], ox: number, oy: number, s: number) {
   for (const [x, y, col] of cells) { c.fillStyle = col; c.fillRect(ox + x * s, oy + y * s, s, s); }
 }
 
@@ -32,7 +29,7 @@ function dashes(c: CanvasRenderingContext2D, x1: number, x2: number, y: number) 
   for (let x = x1; x < x2; x += 24) c.fillRect(x, y, 12, 4);
 }
 
-export async function ticketBlob(when: string, sky: Sky = "day", snow = false): Promise<Blob> {
+export async function ticketBlob(when: string, picture: HTMLCanvasElement): Promise<Blob> {
   const font = pixelFont();
   await document.fonts?.ready;
   await Promise.all([document.fonts.load(`600 56px ${font}`), document.fonts.load(`400 40px ${font}`)]).catch(() => {});
@@ -42,17 +39,16 @@ export async function ticketBlob(when: string, sky: Sky = "day", snow = false): 
   const c = cv.getContext("2d")!;
   c.imageSmoothingEnabled = false;
 
-  // the café, everyone in a good mood
-  c.fillStyle = "#ecdcc0"; c.fillRect(0, 0, CW, CH);
-  drawRects(c, backdrop(sky, snow));
-  drawCells(c, windowFx(0, sky, snow, true));
-  drawCells(c, frog("happy", 2));
-  drawRects(c, counter());
-  drawCells(c, latte(0, null, true));
-  drawCells(c, sparrow("happy", 2, 0));
+  // a warm backdrop, then frog and sparrow, very pleased
+  const bg = c.createRadialGradient(CW / 2, 520, 60, CW / 2, 560, 900);
+  bg.addColorStop(0, "#fbf3e4"); bg.addColorStop(0.55, "#efe2cb"); bg.addColorStop(1, "#d8c09a");
+  c.fillStyle = bg; c.fillRect(0, 0, CW, CH);
+  c.imageSmoothingEnabled = true;
+  c.drawImage(picture, 0, 0, CW, (CW * picture.height) / picture.width);
+  c.imageSmoothingEnabled = false;
 
-  // the ticket, lying on the counter
-  const x = 120, y = 700, w = CW - 240, h = 600, pad = 56;
+  // the ticket, held up in front
+  const x = 120, y = 720, w = CW - 240, h = 590, pad = 56;
   c.fillStyle = "rgba(0,0,0,.22)"; c.fillRect(x + 16, y + 16, w, h);
   pixelBox(c, x, y, w, h, PAPER, INK);
   c.fillStyle = INK; c.textBaseline = "alphabetic";

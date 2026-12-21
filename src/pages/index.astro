@@ -1,97 +1,168 @@
 ---
-import Page from "../layouts/Page.astro";
-import { W, H, backdrop, counter, sparrow, frog, latte, artCells, bellCells, rectsToSvg, cellsToSvg } from "../pixel/art";
-import { STORY, NAMES, TICKET, UI, TIPS, CREDITS, CREDITS_END } from "../content/story";
+import { Font } from "astro:assets";
+import "../styles/story.css";
+import { CHAPTERS, HERO, PITCH, ASK, WHEN, YES, NO, TICKET, LOADING, GADGET, FOOTER } from "../content/story";
+import { FROG_ICON, icon } from "../pixel/icons";
+import { artCells, cellsToSvg } from "../pixel/art";
 
-const first = STORY.intro[0];
-// the first frame is drawn here, so the café is there before any script runs
-const stamp = `<rect x="0" y="0" width="9" height="9" fill="#5a3725"/>` + cellsToSvg(artCells("frog", 1, 1));
-const bows = cellsToSvg([...frog("happy", 0, true), ...sparrow("happy", 0, 0, true)]);
+/* The pitch, split into words that light up one by one. Markers: [icon] *serif* `chip` ~glow~ */
+type Word = { text: string; kind: "plain" | "serif" | "chip" | "glow" | "ic"; tail: string };
+const words: Word[] = [];
+const re = /\[(\w+)\]([.,!?]*)|\*([^*]+)\*([.,!?]*)|`([^`]+)`([.,!?]*)|~([^~]+)~([.,!?]*)|(\S+)/g;
+const spread = (s: string, kind: Word["kind"], tail = "") =>
+  s.split(" ").forEach((w, i, a) => words.push({ text: w, kind, tail: i === a.length - 1 ? tail : "" }));
+for (const m of PITCH.matchAll(re)) {
+  if (m[1]) words.push({ text: m[1], kind: "ic", tail: m[2] });
+  else if (m[3]) spread(m[3], "serif", m[4]);
+  else if (m[5]) words.push({ text: m[5], kind: "chip", tail: m[6] });
+  else if (m[7]) spread(m[7], "glow", m[8]);
+  else words.push({ text: m[9]!, kind: "plain", tail: "" });
+}
+const pitchPlain = PITCH.replace(/\s?\[(\w+)\]/g, "").replace(/[*`~]/g, "");
+const stampArt = cellsToSvg(artCells("frog"));
+const tips = JSON.stringify(LOADING.tips);
 ---
-<Page title="A small question" description="Frog and sparrow have a question for you.">
-  <main class="card is-loading is-closed" id="card">
-    <div class="stage" id="stage">
-      <div class="sign" id="sign" aria-hidden="true">
-        <span class="sign-name" id="sign-name">{UI.sign}</span>
-        <span class="sign-small" id="sign-small">{UI.signSmall}</span>
-      </div>
-      <svg id="scene" class="scene" viewBox={`0 0 ${W} ${H}`} shape-rendering="crispEdges" overflow="visible" role="img"
-        aria-label="A small pixel café. Sparrow sits on the counter with a coffee; frog, the barista, stands behind it.">
-        <g id="g-bg" set:html={rectsToSvg(backdrop())} />
-        <g id="g-window" />
-        <g id="g-frog" set:html={cellsToSvg(frog("polish", 0, true))} />
-        <g set:html={rectsToSvg(counter())} />
-        <g id="g-latte" set:html={cellsToSvg(latte(0, null, true))} />
-        <g id="g-sparrow" set:html={cellsToSvg(sparrow("idle", 0, 0, true))} />
-      </svg>
-      <div class="apron" id="apron" aria-hidden="true"></div>
-      <div class="floats" id="floats" aria-hidden="true"></div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#efe2cb" />
+    <title>Café Frog</title>
+    <meta name="description" content="A very official coffee proposal, from a frog and a sparrow." />
+    <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent(FROG_ICON)}`} />
+    <Font cssVariable="--font-pixel" preload />
+    <Font cssVariable="--font-round" preload />
+    <Font cssVariable="--font-serif" />
+  </head>
+  <body class="is-loading">
+    <!-- the 3D café sits behind everything; scrolling moves through it -->
+    <canvas id="world" aria-label="A voxel café: a frog in an apron and a sparrow make a cup of coffee, step by step"></canvas>
 
-      <article class="ticket" id="ticket" hidden aria-label={TICKET.title}>
-        <header class="t-head"><h2>{TICKET.title}</h2><span>{TICKET.number}</span></header>
-        <div class="t-body">
-          <ul class="t-items">{TICKET.items.map((it) => <li>{it}</li>)}</ul>
-          <div class="t-stamp" aria-label={TICKET.stamp}>
-            <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true" set:html={stamp} />
-            <span>{TICKET.stamp}</span>
+    <!-- the latte foam: one layer for the dive, the text screen, and the light coming up after the film -->
+    <div class="latte" id="latte" aria-hidden="true"></div>
+
+    <!-- speech bubbles, hung over the characters' heads -->
+    <div class="bubbles" aria-live="polite">
+      <p class="bubble frog" id="b-frog"></p>
+      <p class="bubble sparrow" id="b-sparrow"></p>
+      <p class="bubble machine" id="b-machine"></p>
+    </div>
+
+    <main>
+      <section class="ch ch-hello" id="hello">
+        <div class="pin">
+          <div class="hero">
+            <p class="kicker">{HERO.kicker}</p>
+            <h1>{HERO.title}</h1>
+            <p class="cast">{HERO.cast}</p>
+            <button class="music-cta" id="music-cta" aria-pressed="false">{HERO.music}</button>
+          </div>
+          <p class="scroll-hint"><span>{HERO.hint}</span></p>
+        </div>
+      </section>
+
+      <!-- the text screen, written in the foam of frog's latte -->
+      <section class="ch ch-pitch" id="pitch">
+        <div class="pin">
+          <p class="sr-only">{pitchPlain}</p>
+          <p class="pitch" aria-hidden="true">
+            {words.map((w) => (
+              <>
+                {w.kind === "ic"
+                  ? <span class="w ic" set:html={icon(w.text) + w.tail} />
+                  : <span class={`w ${w.kind}`}>{w.text}{w.tail}</span>}{" "}
+              </>
+            ))}
+          </p>
+        </div>
+      </section>
+      <section class="ch ch-beans" id="beans"></section>
+      <section class="ch ch-brew" id="brew"></section>
+      <section class="ch ch-art" id="art"></section>
+      <section class="ch ch-cup" id="cup"></section>
+
+      <!-- after the answer: frog and sparrow react, and the card says what's next -->
+      <section class="ch ch-end" id="end">
+        <div class="card" id="card" data-state="ask">
+          <div class="state s-when">
+            <p class="line">{YES.line}</p>
+            <div class="buttons col">
+              {WHEN.map((w) => <button class="btn" data-act="when" data-when={w}>{w}</button>)}
+            </div>
+          </div>
+
+          <div class="state s-done">
+            <p class="line" id="done-line">{YES.ticket}</p>
+            <article class="ticket" aria-label={TICKET.title}>
+              <header class="t-head"><h3>{TICKET.title}</h3><span>{TICKET.number}</span></header>
+              <div class="t-body">
+                <ul class="t-items">{TICKET.items.map((it) => <li>{it}</li>)}</ul>
+                <div class="t-stamp" aria-label={TICKET.stamp}>
+                  <svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><rect width="7" height="7" fill="#5a3725" /><Fragment set:html={stampArt} /></svg>
+                  <span>{TICKET.stamp}</span>
+                </div>
+              </div>
+              <dl class="t-fields">
+                <div><dt>{TICKET.whenLabel}</dt><dd id="ticket-when"></dd></div>
+                <div><dt>{TICKET.whereLabel}</dt><dd>{TICKET.where}</dd></div>
+              </dl>
+            </article>
+            <div class="buttons">
+              <button class="btn icon primary" data-act="save" aria-label={YES.save} title={YES.save}>
+                <svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v5H4zM2 3h1v1H2zM3 4h1v1H3zM6 3h1v1H6zM5 4h1v1H5zM4 5h1v1H4zM0 6h1v3H0zM8 6h1v3H8zM1 8h7v1H1z" /></svg>
+              </button>
+              <button class="btn ghost" data-act="again">{YES.again}</button>
+            </div>
+          </div>
+
+          <div class="state s-aww">
+            <p class="line">{NO.line}</p>
+            <div class="buttons">
+              <button class="btn primary" data-act="tell">{NO.tell}</button>
+              <button class="btn ghost" data-act="again">{NO.again}</button>
+            </div>
           </div>
         </div>
-        <dl class="t-fields">
-          <div><dt>{TICKET.whenLabel}</dt><dd id="ticket-when"></dd></div>
-          <div><dt>{TICKET.whereLabel}</dt><dd>{TICKET.where}</dd></div>
-        </dl>
-      </article>
+        <footer class="footer">{FOOTER}</footer>
+      </section>
+    </main>
 
-      <!-- the shutter: down until she knocks -->
-      <button class="shutter" id="shutter" type="button" aria-label={`${UI.closed}. ${UI.knock}`}>
-        <span class="shutter-sign">
-          <svg class="bell" viewBox="0 0 7 8" shape-rendering="crispEdges" aria-hidden="true" set:html={cellsToSvg(bellCells())} />
-          <span class="shutter-closed">{UI.closed}</span>
-          <span class="shutter-knock">{UI.knock}</span>
-        </span>
+    <!-- the question, written in the foam at the bottom of frog's cup -->
+    <div class="foam" id="foam">
+      <div class="foam-in">
+        <p class="foam-label">{ASK.label}</p>
+        <p class="again" id="again" hidden>{ASK.again}</p>
+        <h2 class="foam-q">{ASK.question}</h2>
+        <div class="buttons">
+          <button class="btn primary" data-act="yes">{ASK.yes}</button>
+          <button class="btn" data-act="no">{ASK.no}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- the corner gadget: an espresso machine that shows the chapter and fills a cup as you go -->
+    <aside class="gadget" aria-label="Chapters">
+      <button class="lcd" id="lcd" aria-label={GADGET.next}>
+        <span id="lcd-n">{CHAPTERS[0].n}</span><span id="lcd-label">{CHAPTERS[0].label}</span>
       </button>
+      <span class="spout" aria-hidden="true"></span>
+      <span class="mini-cup" aria-hidden="true"><span id="fill"></span></span>
+      <button class="sound" id="sound" aria-pressed="false">{GADGET.off}</button>
+    </aside>
+
+    <p class="boop" id="boop" aria-live="polite"></p>
+
+    <div class="loading" id="loading" data-tips={tips}>
+      <p class="l-title">{LOADING.title}</p>
+      <span class="l-bar"><span></span></span>
+      <p class="l-tip" id="tip"></p>
     </div>
+    <noscript><p class="noscript">This little café needs JavaScript to brew. Turn it on and come back.</p></noscript>
 
-    <section class="dialog" id="dialog" data-who={first.who} aria-label="Conversation">
-      <span class="tag" id="tag">{NAMES[first.who]}</span>
-      <div class="choices" id="choices" role="group" aria-label="Your answer" hidden></div>
-      <div class="box">
-        <p class="line"><span id="typed" aria-hidden="true"></span></p>
-        <p class="sr-only" id="said" aria-live="polite"></p>
-        <button class="next" id="next" type="button" aria-label={UI.next} hidden><span aria-hidden="true">▼</span></button>
-      </div>
-    </section>
-    <p class="hint" id="hint" aria-hidden="true">{UI.knock}</p>
-    <noscript><p class="noscript">{first.text}</p></noscript>
-
-    <!-- loading: a pixel kettle's worth of waiting -->
-    <div class="loading" id="loading" role="status" aria-live="polite">
-      <p class="loading-title">{UI.brewing}</p>
-      <div class="bar" aria-hidden="true"><span></span></div>
-      <p class="loading-tip" id="tip" data-tips={JSON.stringify(TIPS)}>{TIPS[0]}</p>
-    </div>
-
-    <!-- end credits -->
-    <div class="credits" id="credits" hidden>
-      <div class="roll" id="roll">
-        <p class="c-title">{UI.sign}</p>
-        <dl class="c-list">
-          {CREDITS.map(([role, who]) => <div><dt>{role}</dt><dd>{who}</dd></div>)}
-        </dl>
-        <div class="c-end" id="c-end">
-          <svg class="c-bow" viewBox="3 20 58 24" shape-rendering="crispEdges" aria-hidden="true" set:html={bows} />
-          <p class="c-the-end">{CREDITS_END.title}</p>
-          <p class="c-note">{CREDITS_END.note}</p>
-          <div class="c-actions">
-            <button type="button" class="c-btn" id="c-again">{CREDITS_END.again}</button>
-            <button type="button" class="c-btn" id="c-close">{CREDITS_END.close}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-</Page>
-
-<script>
-  import "../scripts/app";
-</script>
+    <script>
+      import "../scripts/main";
+    </script>
+  </body>
+</html>
