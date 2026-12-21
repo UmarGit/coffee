@@ -1,10 +1,9 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 
-// BASE_PATH lets the same build work on a sub-path (GitHub Pages: /coffee) or at the root (Vercel/Netlify).
+// Served at the root of its own domain, so no base path.
 export default defineConfig({
-  site: process.env.SITE_URL || undefined,
-  base: process.env.BASE_PATH || "/",
+  site: "https://coffee.cuyor.com",
   output: "static",
   trailingSlash: "ignore",
   build: { inlineStylesheets: "always" },
